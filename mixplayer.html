@@ -1,0 +1,1057 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>MixPlayer</title>
+
+<!-- Favicon: background set to Plascon Galaxy Blue (#00344c) -->
+<link rel="icon" href="data:image/svg+xml;utf8,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%20100%20100'%3E%3Crect%20width='100'%20height='100'%20rx='18'%20fill='%2300344c'/%3E%3Ctext%20x='50'%20y='58'%20font-size='52'%20text-anchor='middle'%20fill='white'%20font-family='Roboto%20Slab,%20serif'%20font-weight='700'%3EM%3C/text%3E%3C/svg%3E">
+
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;600;700&family=Roboto+Slab:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --panel:#141419;
+    --muted:#a8b0bf;
+    --accent:#ff4d4f;
+    --accent-2:#1db954;
+    --glass: rgba(255,255,255,0.04);
+    --logo-bg: #00344c; /* Plascon Galaxy Blue */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0;font-family:Inter,system-ui,-apple-system,Segoe UI,Roboto,"Helvetica Neue",Arial;color:#e6eef8;
+    background:linear-gradient(180deg,#08080a 0%, #0d0f12 100%);
+  }
+  .app{
+    display:grid;
+    grid-template-columns: 360px 1fr;
+    gap:20px;
+    height:100vh;
+    padding:28px;
+    align-items:stretch;
+  }
+
+  /* PLAYER PANEL */
+  .player-panel{
+    background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border-radius:12px;
+    padding:18px;
+    display:flex;
+    flex-direction:column;
+    gap:12px;
+    box-shadow: 0 6px 24px rgba(0,0,0,0.6);
+    border:1px solid rgba(255,255,255,0.03);
+  }
+
+  .player-top{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+  }
+  .brand{
+    display:flex;
+    gap:12px;
+    align-items:center;
+  }
+  /* logo background changed to Plascon Galaxy Blue (#00344c) */
+  .logo{
+    width:44px;height:44px;border-radius:8px;background:var(--logo-bg);
+    display:flex;align-items:center;justify-content:center;color:white;font-weight:700;font-family:Roboto Slab, serif;
+    box-shadow: 0 8px 28px rgba(0,52,76,0.12), inset 0 -8px 20px rgba(0,0,0,0.25);
+  }
+  .title{
+    line-height:1;
+  }
+  .title h1{margin:0;font-size:1.05rem;color:#fff}
+  .title p{margin:0;color:var(--muted);font-size:.82rem}
+
+  /* player container */
+  .player-wrap{
+    position:relative;
+    border-radius:10px;
+    overflow:hidden;
+    background: #000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    min-height:360px;
+  }
+
+  video#player{
+    width:100%;
+    height:100%;
+    background:black;
+    display:block;
+    outline:none;
+  }
+
+  .audio-overlay{
+    position:absolute;
+    inset:0;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    gap:18px;
+    flex-direction:column;
+    color:var(--muted);
+    text-align:center;
+  }
+  .audio-cover{
+    width:220px;height:220px;border-radius:8px;background:linear-gradient(135deg,#222,#111);
+    box-shadow:0 10px 40px rgba(0,0,0,0.8);
+    overflow:hidden;display:flex;align-items:center;justify-content:center;
+  }
+  .audio-cover img{width:100%;height:100%;object-fit:cover;display:block}
+
+  /* controls bar */
+  .controls{
+    display:flex;
+    align-items:center;
+    gap:12px;
+    padding:8px;
+    border-radius:10px;
+    background:linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+    border:1px solid rgba(255,255,255,0.02);
+  }
+
+  .main-controls{display:flex;align-items:center;gap:10px}
+  button.ctrl{
+    background:var(--glass);
+    border:0;padding:10px;border-radius:8px;color:#fff;font-size:15px;cursor:pointer;
+    transition:transform .12s ease, background .12s ease;
+  }
+  button.ctrl:hover{transform:translateY(-3px)}
+  .play{width:44px;height:44px;display:grid;place-items:center;background:linear-gradient(180deg,#ffffff10,#00000018);font-weight:700}
+  .bar{flex:1;display:flex;align-items:center;gap:10px}
+  .seek{
+    width:100%;height:6px;background:rgba(255,255,255,0.06);border-radius:6px;position:relative;cursor:pointer;
+  }
+  .seek > .progress{height:100%;background:linear-gradient(90deg,var(--accent-2),var(--accent));width:0;border-radius:6px;}
+  .time{min-width:68px;text-align:right;color:var(--muted);font-size:.86rem}
+
+  .right-controls{display:flex;gap:8px;align-items:center}
+  .control-small{padding:8px 10px;background:transparent;border-radius:8px;border:1px solid rgba(255,255,255,0.03);color:var(--muted);cursor:pointer}
+  .control-small:hover{background:rgba(255,255,255,0.02); color:#fff}
+
+  /* LIBRARY (spotify style) */
+  .library{
+    background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:12px;border:1px solid rgba(255,255,255,0.03);
+  }
+  .lib-header{display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .lib-title{font-weight:600}
+  .drop-hint{color:var(--muted);font-size:.86rem}
+
+  .upload-area{
+    margin-top:6px;border-radius:10px;padding:10px;background:linear-gradient(180deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+    border:1px dashed rgba(255,255,255,0.03);display:flex;align-items:center;gap:10px;cursor:pointer;
+  }
+  .upload-area:hover{background:rgba(255,255,255,0.01)}
+  .library-list{overflow:auto;padding-top:6px;display:flex;flex-direction:column;gap:8px;flex:1}
+
+  .lib-item{
+    display:flex;gap:10px;align-items:center;padding:8px;border-radius:8px;cursor:pointer;
+    transition:background .12s ease, transform .06s ease;
+  }
+  .lib-item:hover{background:rgba(255,255,255,0.02); transform:translateY(-2px)}
+  .lib-item.active{background:linear-gradient(90deg, rgba(29,185,84,0.12), rgba(255,77,79,0.06)); box-shadow:inset 0 0 0 1px rgba(255,255,255,0.02)}
+  .thumb{width:64px;height:64px;border-radius:6px;overflow:hidden;background:#111;display:flex;align-items:center;justify-content:center;color:var(--muted);flex-shrink:0}
+  .meta{display:flex;flex-direction:column;flex:1;min-width:0}
+  .meta .name{font-weight:600;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .meta .sub{color:var(--muted);font-size:.86rem;display:flex;justify-content:space-between;gap:8px}
+
+  .lib-empty{padding:20px;text-align:center;color:var(--muted);font-size:.95rem}
+
+  /* storage info */
+  .storage-footer{
+    border-top:1px solid rgba(255,255,255,0.02);
+    padding-top:8px;
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:8px;
+    color:var(--muted);
+    font-size:.85rem;
+  }
+  .storage-bar{
+    height:8px;
+    background:rgba(255,255,255,0.04);
+    border-radius:8px;
+    overflow:hidden;
+    flex:1;
+    margin-left:8px;
+    margin-right:8px;
+  }
+  .storage-bar > .fill{
+    height:100%;
+    background:linear-gradient(90deg,var(--accent-2),var(--accent));
+    width:0%;
+  }
+
+  /* drag overlay */
+  .drag-overlay{
+    position:fixed;left:0;right:0;top:0;bottom:0;display:none;align-items:center;justify-content:center;background:linear-gradient(180deg, rgba(0,0,0,0.55), rgba(0,0,0,0.65));z-index:80;
+    color:white;font-size:1.25rem;pointer-events:none;
+  }
+  .drag-overlay.show{display:flex;pointer-events:auto}
+  .small-muted{color:var(--muted);font-size:.9rem}
+
+  /* responsive */
+  @media (max-width:980px){
+    .app{grid-template-columns:1fr; padding:14px; gap:12px}
+    .library{order:2}
+    .player-panel{order:1}
+    .library-list{flex:unset; max-height:240px; overflow:auto}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <!-- Library on the left -->
+  <aside class="library" aria-label="Library">
+    <div class="lib-header">
+      <div>
+        <div class="lib-title">Library</div>
+        <div class="drop-hint">Drop files here or choose files</div>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="control-small" id="clearLib" title="Clear library">Clear</button>
+        <button class="control-small" id="chooseBtn" title="Choose files">Choose files</button>
+      </div>
+    </div>
+
+    <div class="upload-area" id="uarea" tabindex="0" role="button" aria-label="Drop or click to choose files">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none" style="flex-shrink:0">
+        <path d="M12 3v10" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M8 7l4-4 4 4" stroke="white" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>
+        <rect x="3" y="13" width="18" height="8" rx="2" stroke="white" stroke-opacity=".25" stroke-width="1.2"/>
+      </svg>
+      <div style="display:flex;flex-direction:column;">
+        <strong>Drop files to add</strong>
+        <span class="small-muted">Common video: mp4, webm, ogv • audio: mp3, wav, m4a, ogg</span>
+      </div>
+    </div>
+
+    <input id="fileInput" type="file" multiple accept="audio/*,video/*" style="display:none" aria-hidden="true">
+
+    <div class="library-list" id="libraryList">
+      <div class="lib-empty" id="libEmpty">No files — drop some to get started</div>
+    </div>
+
+    <div class="storage-footer" id="storageFooter" title="Estimated origin storage usage">
+      <div id="storageText">Storage: calculating…</div>
+      <div class="storage-bar" aria-hidden="true"><div class="fill" id="storageFill"></div></div>
+      <div id="storagePct">—</div>
+    </div>
+  </aside>
+
+  <section class="player-panel" aria-label="Player Panel">
+    <div class="player-top">
+      <div class="brand">
+        <div class="logo">M</div>
+        <div class="title">
+          <h1>MixPlayer</h1>
+          <p>Drag & drop files — persistent library</p>
+        </div>
+      </div>
+
+      <div class="small-muted">Inspired by YouTube • Spotify</div>
+    </div>
+
+    <div class="player-wrap" id="playerWrap">
+      <video id="player" controls playsinline crossorigin="anonymous" preload="metadata"></video>
+
+      <div class="audio-overlay" id="audioOverlay" style="display:none">
+        <div class="audio-cover" id="audioCover"><img alt="cover" id="audioCoverImg"></div>
+        <div style="max-width:70%;"><div id="audioTitle" style="font-weight:700;color:#fff"></div><div class="small-muted" id="audioSub"></div></div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <div class="main-controls">
+        <button class="ctrl play" id="playBtn" title="Play / Pause">►</button>
+        <div style="display:flex;flex-direction:column;min-width:0;flex:1">
+          <div class="bar">
+            <div class="seek" id="seekBar" title="Seek">
+              <div class="progress" id="seekProgress"></div>
+            </div>
+            <div class="time" id="time">0:00 / 0:00</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="width:12px"></div>
+
+      <div class="right-controls">
+        <input id="volume" type="range" min="0" max="1" step="0.01" value="0.9" title="Volume" style="width:110px">
+        <select id="rate" title="Playback rate" style="background:transparent;border:1px solid rgba(255,255,255,0.03);color:var(--muted);padding:6px;border-radius:6px">
+          <option>0.5x</option>
+          <option>0.75x</option>
+          <option selected>1x</option>
+          <option>1.25x</option>
+          <option>1.5x</option>
+          <option>2x</option>
+        </select>
+        <button class="control-small" id="pipBtn" title="Picture in Picture">PiP</button>
+        <button class="control-small" id="fsBtn" title="Fullscreen">⤢</button>
+      </div>
+    </div>
+
+    <div style="display:flex;gap:10px;align-items:center;justify-content:space-between;color:var(--muted);font-size:.9rem">
+      <div id="currentMeta">No file loaded</div>
+      <div class="small-muted">Shortcuts: Space ▶/▮  ←/→ seek 5s  ↑/↓ volume</div>
+    </div>
+  </section>
+</div>
+
+<div class="drag-overlay" id="dragOverlay">Drop files anywhere to add to library</div>
+
+<script>
+/* Functionality unchanged — only visual update:
+   - background restored to original dark gradient
+   - favicon background and in-page .logo background set to #00344c (Plascon Galaxy Blue)
+*/
+
+(() => {
+  const dropOverlay = document.getElementById('dragOverlay');
+  const uarea = document.getElementById('uarea');
+  const fileInput = document.getElementById('fileInput');
+  const libraryList = document.getElementById('libraryList');
+  const libEmpty = document.getElementById('libEmpty');
+  const chooseBtn = document.getElementById('chooseBtn');
+  const clearBtn = document.getElementById('clearLib');
+
+  const storageText = document.getElementById('storageText');
+  const storageFill = document.getElementById('storageFill');
+  const storagePct = document.getElementById('storagePct');
+
+  const player = document.getElementById('player');
+  const playBtn = document.getElementById('playBtn');
+  const seekBar = document.getElementById('seekBar');
+  const seekProgress = document.getElementById('seekProgress');
+  const timeLabel = document.getElementById('time');
+  const volumeSlider = document.getElementById('volume');
+  const rateSelect = document.getElementById('rate');
+  const pipBtn = document.getElementById('pipBtn');
+  const fsBtn = document.getElementById('fsBtn');
+  const currentMeta = document.getElementById('currentMeta');
+
+  const audioOverlay = document.getElementById('audioOverlay');
+  const audioCoverImg = document.getElementById('audioCoverImg');
+  const audioTitle = document.getElementById('audioTitle');
+  const audioSub = document.getElementById('audioSub');
+
+  // library entries now include blob when available
+  // {id, name, url, mime, kind, size, duration, thumb, blob}
+  let library = [];
+  let currentId = null;
+  const DB_NAME = 'mixplayer-db';
+  const STORE = 'files';
+  let db = null;
+  const useIndexedDB = !!window.indexedDB;
+
+  const acceptedRE = /\.(mp4|webm|ogg|mov|mkv|mp3|wav|m4a|aac|flac)$/i;
+
+  // --- Helpers
+  const humanBytes = (bytes) => {
+    if (bytes === undefined || bytes === null || isNaN(bytes)) return '—';
+    if(bytes < 1024) return bytes + ' B';
+    if(bytes < 1024*1024) return (bytes/1024).toFixed(1) + ' KB';
+    if(bytes < 1024*1024*1024) return (bytes/(1024*1024)).toFixed(1) + ' MB';
+    return (bytes/(1024*1024*1024)).toFixed(2) + ' GB';
+  };
+  const fmtTime = s => {
+    if(!isFinite(s) || isNaN(s)) return '0:00';
+    const mm = Math.floor(s/60);
+    const ss = Math.floor(s%60).toString().padStart(2,'0');
+    return mm + ':' + ss;
+  };
+
+  // IndexedDB helpers
+  function openDB(){
+    if(!useIndexedDB) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      const req = indexedDB.open(DB_NAME, 1);
+      req.onupgradeneeded = (e) => {
+        const idb = e.target.result;
+        if(!idb.objectStoreNames.contains(STORE)){
+          const store = idb.createObjectStore(STORE, {keyPath: 'id'});
+          store.createIndex('created', 'created', {unique:false});
+        }
+      };
+      req.onsuccess = (e) => {
+        db = e.target.result;
+        resolve(db);
+      };
+      req.onerror = (e) => {
+        console.warn('IndexedDB open failed', e);
+        resolve(null);
+      };
+    });
+  }
+
+  function saveToDB(obj){
+    if(!db) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        const store = tx.objectStore(STORE);
+        const putReq = store.put(obj);
+        putReq.onsuccess = ()=> resolve(true);
+        putReq.onerror = (e)=> { console.warn('saveToDB error', e); resolve(false); };
+      } catch(e){ console.warn(e); resolve(false); }
+    });
+  }
+
+  function getFromDB(id){
+    if(!db) return Promise.resolve(null);
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readonly');
+        const store = tx.objectStore(STORE);
+        const req = store.get(id);
+        req.onsuccess = (e) => resolve(e.target.result || null);
+        req.onerror = () => resolve(null);
+      } catch(e){ resolve(null); }
+    });
+  }
+
+  function deleteFromDB(id){
+    if(!db) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        const store = tx.objectStore(STORE);
+        const req = store.delete(id);
+        req.onsuccess = ()=> resolve(true);
+        req.onerror = ()=> resolve(false);
+      } catch(e){ resolve(false); }
+    });
+  }
+
+  function clearDB(){
+    if(!db) return Promise.resolve(false);
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readwrite');
+        const store = tx.objectStore(STORE);
+        const req = store.clear();
+        req.onsuccess = ()=> resolve(true);
+        req.onerror = ()=> resolve(false);
+      } catch(e){ resolve(false); }
+    });
+  }
+
+  function getAllFromDB(){
+    if(!db) return Promise.resolve([]);
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(STORE, 'readonly');
+        const store = tx.objectStore(STORE);
+        const req = store.getAll();
+        req.onsuccess = (e) => resolve(e.target.result || []);
+        req.onerror = () => resolve([]);
+      } catch(e){ resolve([]); }
+    });
+  }
+
+  // video thumb
+  function generateVideoThumb(file){
+    return new Promise((resolve) => {
+      const url = URL.createObjectURL(file);
+      const v = document.createElement('video');
+      v.preload = 'metadata';
+      v.muted = true;
+      v.src = url;
+      v.crossOrigin = 'anonymous';
+      v.playsInline = true;
+
+      const cleanup = () => { try{URL.revokeObjectURL(url);}catch(e){} v.remove(); };
+
+      v.addEventListener('loadedmetadata', () => {
+        const seekTo = Math.min(1, Math.max(0, Math.floor((v.duration || 0) / 3)));
+        const onSeeked = () => {
+          const canvas = document.createElement('canvas');
+          const w = Math.min(320, v.videoWidth || 320);
+          const h = Math.round(w * (v.videoHeight / (v.videoWidth||1) || 9/16));
+          canvas.width = w; canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#000';
+          ctx.fillRect(0,0,w,h);
+          try { ctx.drawImage(v,0,0,w,h); } catch(e) {}
+          const data = canvas.toDataURL('image/jpeg', 0.8);
+          cleanup();
+          resolve(data);
+        };
+        v.addEventListener('seeked', onSeeked, {once:true});
+        try { v.currentTime = seekTo; } catch(e) {}
+        // fallback
+        setTimeout(()=> {
+          if(!v.readyState || v.readyState < 2){
+            const canvas = document.createElement('canvas');
+            canvas.width = 320; canvas.height = 180;
+            const ctx = canvas.getContext('2d');
+            ctx.fillStyle = '#000';
+            ctx.fillRect(0,0,320,180);
+            const data = canvas.toDataURL('image/jpeg', 0.5);
+            cleanup();
+            resolve(data);
+          }
+        }, 1200);
+      });
+      v.addEventListener('error', ()=> {
+        cleanup();
+        resolve(null);
+      });
+    });
+  }
+
+  // audio cover
+  function generateAudioThumb(name){
+    const canvas = document.createElement('canvas');
+    const size = 600;
+    canvas.width = size; canvas.height = size;
+    const ctx = canvas.getContext('2d');
+
+    const g = ctx.createLinearGradient(0,0,size,size);
+    g.addColorStop(0, '#2b2b2b');
+    g.addColorStop(1, '#111');
+    ctx.fillStyle = g;
+    ctx.fillRect(0,0,size,size);
+
+    const band = ctx.createLinearGradient(0,0,size,0);
+    band.addColorStop(0, '#1db954'); band.addColorStop(1, '#ff4d4f');
+    ctx.fillStyle = band;
+    ctx.fillRect(0,size*0.65,size,size*0.35);
+
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.beginPath();
+    ctx.moveTo(size*0.6, size*0.18);
+    ctx.lineTo(size*0.6, size*0.65);
+    ctx.arc(size*0.61, size*0.72, size*0.08, 0, Math.PI*2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.beginPath();
+    ctx.moveTo(size*0.44, size*0.24);
+    ctx.lineTo(size*0.44, size*0.65);
+    ctx.arc(size*0.45, size*0.72, size*0.08, 0, Math.PI*2);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = 'rgba(255,255,255,0.92)';
+    ctx.font = 'bold 40px Inter';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    const short = name.length > 30 ? name.slice(0,27)+'...' : name;
+    ctx.fillText(short, size/2, size*0.88);
+
+    return canvas.toDataURL('image/jpeg', 0.8);
+  }
+
+  // Create lib item (includes File blob)
+  async function createLibItem(file){
+    const id = Date.now().toString(36) + Math.random().toString(36).slice(2,7);
+    const mime = file.type || '';
+    const kind = mime.startsWith('video') ? 'video' : (mime.startsWith('audio') ? 'audio' : (/\.(mp4|webm|ogg|mov)$/i.test(file.name) ? 'video' : 'audio'));
+    const name = file.name;
+    const size = file.size;
+    let duration = NaN;
+    let thumb = null;
+
+    try {
+      if(kind === 'video'){
+        thumb = await generateVideoThumb(file);
+      } else {
+        thumb = generateAudioThumb(name);
+      }
+
+      duration = await new Promise((resolve) => {
+        const el = document.createElement(kind === 'video' ? 'video' : 'audio');
+        el.preload = 'metadata';
+        const tmpUrl = URL.createObjectURL(file);
+        el.src = tmpUrl;
+        el.addEventListener('loadedmetadata', () => {
+          resolve(el.duration || NaN);
+          try{ URL.revokeObjectURL(tmpUrl); }catch(e){}
+          el.remove();
+        }, {once:true});
+        el.addEventListener('error', ()=> {
+          try{ URL.revokeObjectURL(tmpUrl); }catch(e){}
+          resolve(NaN);
+        }, {once:true});
+        setTimeout(()=> resolve(NaN), 1500);
+      });
+    } catch(e){
+      console.warn('thumb/duration failed', e);
+    }
+
+    return { id, name, file, mime, kind, size, duration, thumb, created: Date.now() };
+  }
+
+  // Add files to library (and to DB if available)
+  async function addFiles(list){
+    const arr = Array.from(list);
+    const accepted = arr.filter(f => (f.type && (f.type.startsWith('video') || f.type.startsWith('audio'))) || acceptedRE.test(f.name));
+    if(!accepted.length) {
+      alert('No supported audio/video files found.');
+      return;
+    }
+
+    for(const f of accepted){
+      const item = await createLibItem(f);
+      let saved = false;
+      if(db){
+        const dbObj = {
+          id: item.id,
+          name: item.name,
+          mime: item.mime,
+          kind: item.kind,
+          size: item.size,
+          duration: item.duration,
+          created: item.created,
+          thumb: item.thumb,
+          blob: item.file
+        };
+        saved = await saveToDB(dbObj);
+        if(!saved) console.warn('Failed to save to DB for', item.name);
+      }
+
+      const url = URL.createObjectURL(item.file);
+      library.push({
+        id: item.id,
+        name: item.name,
+        url,
+        mime: item.mime,
+        kind: item.kind,
+        size: item.size,
+        duration: item.duration,
+        thumb: item.thumb,
+        blob: item.file
+      });
+
+      renderLibrary();
+      updateStorageInfo();
+
+      if(!currentId){
+        loadItem(item.id);
+      }
+    }
+  }
+
+  // Load persisted items from DB (include blob)
+  async function loadFromDB(){
+    if(!db) return;
+    const rows = await getAllFromDB();
+    rows.sort((a,b)=> (a.created||0) - (b.created||0));
+    for(const r of rows){
+      try {
+        const blob = r.blob;
+        if(!blob) continue;
+        const url = URL.createObjectURL(blob);
+        library.push({
+          id: r.id,
+          name: r.name,
+          url,
+          mime: r.mime,
+          kind: r.kind,
+          size: r.size,
+          duration: r.duration,
+          thumb: r.thumb,
+          blob: blob
+        });
+      } catch(e){
+        console.warn('loadFromDB error', e);
+      }
+    }
+    renderLibrary();
+    setTimeout(updateStorageInfo, 300);
+  }
+
+  // Render library
+  function renderLibrary(){
+    libraryList.innerHTML = '';
+    if(library.length === 0){
+      libraryList.appendChild(libEmpty);
+      libEmpty.style.display = 'block';
+      return;
+    }
+    libEmpty.style.display = 'none';
+
+    for(const it of library){
+      const row = document.createElement('div');
+      row.className = 'lib-item' + (it.id === currentId ? ' active' : '');
+      row.dataset.id = it.id;
+
+      const thumb = document.createElement('div'); thumb.className = 'thumb';
+      if(it.thumb){
+        const img = document.createElement('img');
+        img.src = it.thumb; img.alt = it.name;
+        img.style.width = '100%'; img.style.height = '100%'; img.style.objectFit = 'cover';
+        thumb.appendChild(img);
+      } else {
+        thumb.textContent = (it.kind === 'video') ? '🎞️' : '🎵';
+      }
+
+      const meta = document.createElement('div'); meta.className = 'meta';
+      const name = document.createElement('div'); name.className = 'name'; name.textContent = it.name;
+      const sub = document.createElement('div'); sub.className = 'sub';
+      const left = document.createElement('span'); left.textContent = it.kind.toUpperCase();
+      const right = document.createElement('span'); right.textContent = (isFinite(it.duration) && !isNaN(it.duration)) ? fmtTime(it.duration) + ' • ' + humanBytes(it.size) : humanBytes(it.size);
+      sub.appendChild(left); sub.appendChild(right);
+
+      meta.appendChild(name); meta.appendChild(sub);
+
+      row.appendChild(thumb); row.appendChild(meta);
+
+      // context menu on right click - include Download
+      row.addEventListener('contextmenu', (e) => {
+        e.preventDefault();
+        const menu = makeContextMenu(it);
+        document.body.appendChild(menu);
+        menu.style.left = Math.min(window.innerWidth - 260, e.pageX) + 'px';
+        menu.style.top = Math.min(window.innerHeight - 180, e.pageY) + 'px';
+      });
+
+      row.addEventListener('click', () => {
+        loadItem(it.id);
+      });
+
+      libraryList.appendChild(row);
+    }
+  }
+
+  function makeContextMenu(item){
+    const menu = document.createElement('div');
+    menu.style.position = 'absolute'; menu.style.zIndex = 9999;
+    menu.style.background = '#0b0b0d';
+    menu.style.border = '1px solid rgba(255,255,255,0.04)';
+    menu.style.padding = '8px';
+    menu.style.borderRadius = '8px';
+    menu.style.minWidth = '200px';
+    menu.style.boxShadow = '0 10px 30px rgba(0,0,0,0.6)';
+    menu.tabIndex = 0;
+
+    const makeBtn = (txt, cb) => {
+      const b = document.createElement('div');
+      b.textContent = txt; b.style.padding = '8px'; b.style.cursor = 'pointer'; b.style.color = '#e7eefc'; b.style.borderRadius='6px';
+      b.addEventListener('click', (ev)=> { ev.stopPropagation(); cb(); menu.remove(); });
+      b.addEventListener('mouseenter', ()=> b.style.background='rgba(255,255,255,0.02)');
+      b.addEventListener('mouseleave', ()=> b.style.background='transparent');
+      return b;
+    };
+
+    menu.appendChild(makeBtn('Play', ()=> loadItem(item.id, true)));
+    menu.appendChild(makeBtn('Download', ()=> downloadItem(item.id)));
+    menu.appendChild(makeBtn('Remove', ()=> removeFromLibrary(item.id)));
+    menu.appendChild(makeBtn('Reveal filename', ()=> alert(item.name)));
+    menu.appendChild(makeBtn('Copy URL (object)', ()=> {
+      navigator.clipboard && navigator.clipboard.writeText(item.url).then(()=> alert('Copied.'));
+    }));
+
+    setTimeout(()=> {
+      const close = (ev) => {
+        if(!menu.contains(ev.target)) {
+          menu.remove();
+          window.removeEventListener('click', close);
+        }
+      };
+      window.addEventListener('click', close);
+    }, 10);
+
+    return menu;
+  }
+
+  // Download helper: prefer stored blob, fall back to fetching the object url
+  async function downloadItem(id){
+    const it = library.find(x=>x.id===id);
+    if(!it) return alert('Item not found.');
+
+    let blob = it.blob || null;
+
+    if(!blob && db){
+      // try to get blob from DB
+      try {
+        const rec = await getFromDB(id);
+        if(rec && rec.blob) blob = rec.blob;
+      } catch(e){
+        console.warn('getFromDB failed', e);
+      }
+    }
+
+    if(!blob){
+      // fallback: try fetching the existing object URL
+      try {
+        const res = await fetch(it.url);
+        blob = await res.blob();
+      } catch(e){
+        console.error('Failed to retrieve blob for download', e);
+        return alert('Could not retrieve file for download.');
+      }
+    }
+
+    // create temporary object URL and trigger download
+    try {
+      const dlUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = dlUrl;
+      a.download = it.name || 'download';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      // revoke after short delay to ensure download starts
+      setTimeout(()=> URL.revokeObjectURL(dlUrl), 2000);
+    } catch(e){
+      console.error('download failed', e);
+      alert('Download failed: ' + e.message);
+    }
+  }
+
+  async function removeFromLibrary(id){
+    const idx = library.findIndex(x=>x.id===id);
+    if(idx === -1) return;
+    const [it] = library.splice(idx,1);
+    try { URL.revokeObjectURL(it.url); } catch(e){}
+    if(db) await deleteFromDB(id);
+    if(currentId === id){
+      currentId = null;
+      if(library.length) loadItem(library[0].id);
+      else {
+        player.pause(); player.removeAttribute('src'); player.load();
+        updateUIEmpty();
+      }
+    }
+    renderLibrary();
+    // wait for browser to reclaim space then update estimate
+    setTimeout(updateStorageInfo, 800);
+  }
+
+  function updateUIEmpty(){
+    currentMeta.textContent = 'No file loaded';
+    audioOverlay.style.display = 'none';
+    audioCoverImg.src = '';
+  }
+
+  // load into player
+  function loadItem(id, autoplay=false){
+    const it = library.find(x=>x.id===id);
+    if(!it) return;
+    currentId = it.id;
+    renderLibrary();
+
+    player.src = it.url;
+    player.playbackRate = parseFloat(rateSelect.value.replace('x','')) || 1;
+    player.volume = parseFloat(volumeSlider.value);
+    player.pause();
+
+    currentMeta.textContent = it.name + ' • ' + humanBytes(it.size);
+    if(it.kind === 'audio'){
+      audioOverlay.style.display = 'flex';
+      audioCoverImg.src = it.thumb || generateAudioThumb(it.name);
+      audioTitle.textContent = it.name;
+      audioSub.textContent = (isFinite(it.duration) ? fmtTime(it.duration) + ' • ' : '') + (it.mime || '') + ' • ' + humanBytes(it.size);
+    } else {
+      audioOverlay.style.display = 'none';
+    }
+
+    player.addEventListener('loadedmetadata', function onmeta(){
+      updateSeek();
+      if(autoplay) player.play().catch(()=>{});
+      player.removeEventListener('loadedmetadata', onmeta);
+    });
+  }
+
+  // update seek UI
+  function updateSeek(){
+    const cur = player.currentTime || 0;
+    const dur = player.duration || (currentId && library.find(x=>x.id===currentId)?.duration) || 0;
+    const perc = dur > 0 ? (cur/dur)*100 : 0;
+    seekProgress.style.width = perc + '%';
+    timeLabel.textContent = fmtTime(cur) + ' / ' + (isFinite(dur) ? fmtTime(dur) : '0:00');
+  }
+
+  // Storage info: estimate origin usage/quota and update UI
+  async function updateStorageInfo(){
+    const footerSupported = !!navigator.storage && !!navigator.storage.estimate;
+    if(!footerSupported){
+      storageText.textContent = 'Storage: not supported';
+      storageFill.style.width = '0%';
+      storagePct.textContent = '—';
+      return;
+    }
+
+    try {
+      const estimate = await navigator.storage.estimate();
+      const usage = estimate.usage || 0;
+      const quota = estimate.quota || 0;
+
+      // try persisted status too (optional)
+      let persisted = false;
+      if(navigator.storage && navigator.storage.persisted) {
+        try { persisted = await navigator.storage.persisted(); } catch(_) { persisted = false; }
+      }
+
+      storageText.textContent = `Storage: ${humanBytes(usage)} used${quota ? ' of ' + humanBytes(quota) : ''}${persisted ? ' (persisted)' : ''}`;
+      if(quota && quota > 0) {
+        const pct = Math.min(100, Math.round((usage / quota) * 100));
+        storageFill.style.width = pct + '%';
+        storagePct.textContent = pct + '%';
+      } else {
+        storageFill.style.width = '0%';
+        storagePct.textContent = '—';
+      }
+    } catch(e){
+      console.warn('storage estimate failed', e);
+      storageText.textContent = 'Storage: error';
+      storageFill.style.width = '0%';
+      storagePct.textContent = '—';
+    }
+  }
+
+  // setup events
+  function setup(){
+    // drag & drop overlay
+    ['dragenter','dragover'].forEach(ev => {
+      window.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        dropOverlay.classList.add('show');
+      });
+    });
+    ['dragleave','drop'].forEach(ev => {
+      window.addEventListener(ev, (e) => {
+        e.preventDefault(); e.stopPropagation();
+        if(ev === 'drop'){
+          dropOverlay.classList.remove('show');
+          const dt = e.dataTransfer;
+          if(dt && dt.files && dt.files.length) addFiles(dt.files);
+        } else {
+          dropOverlay.classList.remove('show');
+        }
+      });
+    });
+
+    // upload area click/keyboard
+    uarea.addEventListener('click', ()=> fileInput.click());
+    uarea.addEventListener('keydown', (e) => { if(e.key === 'Enter' || e.key === ' ') { e.preventDefault(); fileInput.click(); } });
+
+    // choose button
+    chooseBtn.addEventListener('click', ()=> fileInput.click());
+
+    // file input
+    fileInput.addEventListener('change', (e) => {
+      if(e.target.files.length) addFiles(e.target.files);
+      fileInput.value = '';
+    });
+
+    // play/pause
+    playBtn.addEventListener('click', ()=> { if(player.paused) player.play(); else player.pause(); });
+    player.addEventListener('play', ()=> playBtn.textContent = '▮▮');
+    player.addEventListener('pause', ()=> playBtn.textContent = '►');
+
+    // time update
+    player.addEventListener('timeupdate', updateSeek);
+    player.addEventListener('ended', ()=> {
+      playBtn.textContent = '►';
+    });
+
+    // seek by clicking bar
+    seekBar.addEventListener('click', (e) => {
+      const rect = seekBar.getBoundingClientRect();
+      const x = e.clientX - rect.left;
+      const pct = Math.max(0, Math.min(1, x / rect.width));
+      const dur = player.duration || (currentId && library.find(x=>x.id===currentId)?.duration) || 0;
+      if(dur > 0) player.currentTime = pct * dur;
+      updateSeek();
+    });
+
+    // volume & rate
+    volumeSlider.addEventListener('input', ()=> player.volume = parseFloat(volumeSlider.value));
+    rateSelect.addEventListener('change', ()=> player.playbackRate = parseFloat(rateSelect.value.replace('x','')));
+
+    // PiP (if supported)
+    pipBtn.addEventListener('click', async () => {
+      try {
+        if (document.pictureInPictureElement) {
+          await document.exitPictureInPicture();
+        } else {
+          if(player.requestPictureInPicture) await player.requestPictureInPicture();
+        }
+      } catch (e){ alert('PiP failed: ' + e.message); }
+    });
+
+    // fullscreen
+    fsBtn.addEventListener('click', ()=> {
+      const el = document.documentElement;
+      if(!document.fullscreenElement) el.requestFullscreen && el.requestFullscreen();
+      else document.exitFullscreen && document.exitFullscreen();
+    });
+
+    // keyboard shortcuts (skip when typing)
+    window.addEventListener('keydown', (e) => {
+      const tag = (e.target && e.target.tagName) || '';
+      if(tag === 'INPUT' || tag === 'TEXTAREA') return;
+      if(e.code === 'Space'){ e.preventDefault(); if(player.paused) player.play(); else player.pause(); }
+      if(e.key === 'ArrowRight'){ player.currentTime = Math.min((player.currentTime || 0) + 5, player.duration || Infinity); }
+      if(e.key === 'ArrowLeft'){ player.currentTime = Math.max((player.currentTime || 0) - 5, 0); }
+      if(e.key === 'ArrowUp'){ player.volume = Math.min(player.volume + 0.05, 1); volumeSlider.value = player.volume; }
+      if(e.key === 'ArrowDown'){ player.volume = Math.max(player.volume - 0.05, 0); volumeSlider.value = player.volume; }
+    });
+
+    // clear library
+    clearBtn.addEventListener('click', async ()=> {
+      if(!confirm('Clear all library entries?')) return;
+      // revoke object URLs
+      for(const it of library) try{ URL.revokeObjectURL(it.url); }catch(e){}
+      library = [];
+      currentId = null;
+      player.pause(); player.removeAttribute('src'); player.load();
+      updateUIEmpty();
+      renderLibrary();
+      if(db) {
+        await clearDB();
+        setTimeout(updateStorageInfo, 800);
+      } else {
+        updateStorageInfo();
+      }
+    });
+
+    // initial render
+    renderLibrary();
+    updateUIEmpty();
+  }
+
+  // initialization
+  (async function init(){
+    if(!useIndexedDB){
+      console.warn('IndexedDB not available — library will not persist across reloads.');
+    } else {
+      await openDB();
+      if(db) {
+        await loadFromDB();
+      }
+    }
+    setup();
+
+    // initial storage info and periodic refresh
+    updateStorageInfo();
+    // Update periodically because quota/usage can change
+    const refreshInterval = 10 * 1000; // 10s
+    const refreshId = setInterval(updateStorageInfo, refreshInterval);
+
+    // also update when page visibility changes
+    document.addEventListener('visibilitychange', () => {
+      if(document.visibilityState === 'visible') updateStorageInfo();
+    });
+
+    // cleanup when page unloads: revoke object URLs to free memory
+    window.addEventListener('unload', () => {
+      for(const it of library) try{ URL.revokeObjectURL(it.url); }catch(e){}
+      clearInterval(refreshId);
+    });
+  })();
+
+})();
+</script>
+</body>
+</html>
